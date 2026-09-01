@@ -65,7 +65,7 @@ def init_db():
 
     # Seed admin user
     admin_id = "admin"
-    admin_pass = "admin@098"
+    admin_pass = "ajschemes@098"
     admin_hash = hash_password(admin_pass)
     cursor.execute("SELECT id, password_hash FROM users WHERE id = ?", (admin_id,))
     row = cursor.fetchone()
@@ -75,8 +75,7 @@ def init_db():
             (admin_id, admin_hash, "Administrator", "admin")
         )
     else:
-        if row['password_hash'] != admin_hash:
-            cursor.execute("UPDATE users SET password_hash = ? WHERE id = ?", (admin_hash, admin_id))
+        cursor.execute("UPDATE users SET password_hash = ? WHERE id = ?", (admin_hash, admin_id))
 
     conn.commit()
     conn.close()

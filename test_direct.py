@@ -23,8 +23,8 @@ def test_database_and_logic():
     cursor.execute("SELECT * FROM users WHERE id = 'admin'")
     user = cursor.fetchone()
     assert user is not None, "Admin user should exist"
-    assert user['password_hash'] == hash_password('admin@098'), "Password hash must match"
-    print("✓ Admin credentials verified ('admin' / 'admin@098')")
+    assert user['password_hash'] == hash_password('ajschemes@098'), "Password hash must match"
+    print("✓ Admin credentials verified ('admin' / 'ajschemes@098')")
 
     # 2. Check Firebase configuration
     assert FIREBASE_CONFIG['projectId'] == 'schemes-25766'

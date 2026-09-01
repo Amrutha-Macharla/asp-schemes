@@ -1,0 +1,51 @@
+# Netlify Configuration for AJ Schemes Portal
+
+[build]
+  # Directory that contains the deploy-ready HTML, JS, and CSS files
+  publish = "public"
+
+# Route /pay and /p directly to the customer self-payment portal
+[[redirects]]
+  from = "/pay"
+  to = "/pay.html"
+  status = 200
+
+[[redirects]]
+  from = "/pay/*"
+  to = "/pay.html"
+  status = 200
+
+[[redirects]]
+  from = "/p"
+  to = "/pay.html"
+  status = 200
+
+[[redirects]]
+  from = "/p/*"
+  to = "/pay.html"
+  status = 200
+
+# Fallback for Single Page Application routing (Admin Dashboard)
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+# Security and caching headers
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "SAMEORIGIN"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
+
+[[headers]]
+  for = "*.html"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+[[headers]]
+  for = "/static/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"

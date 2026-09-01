@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Customer Schemes with App</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <!-- Instant redirect guard if loaded on /pay -->
+  <script>
+    if (window.location.pathname.toLowerCase().includes('/pay') || window.location.pathname === '/p' || window.location.pathname.startsWith('/p/')) {
+      window.location.replace('/pay.html' + window.location.search);
+    }
+  </script>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  
+  <!-- Firebase JS SDK (Compat mode) -->
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+
+  <link rel="stylesheet" href="style.css">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-[#f8fafc] text-[#0f172a] font-sans min-h-screen flex flex-col antialiased selection:bg-blue-100">
+
+  <!-- ==================== AUTH VIEW (LOGIN) ==================== -->
+  <div id="auth-view" class="min-h-screen flex items-center justify-center p-4 bg-slate-100 hidden">
+    <div class="max-w-md w-full bg-white rounded-2xl shadow-xl p-8 border border-slate-200">
+      <div class="text-center mb-8">
+        <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-blue-50 text-blue-600 mb-4 shadow-sm">
+          <i data-lucide="users" class="w-8 h-8"></i>
+        </div>
+        <h1 class="text-2xl font-bold text-slate-900 tracking-tight">AJ Customer Schemes</h1>
+        <p class="text-sm text-slate-500 mt-1">Sign in to manage customer schemes & installments</p>
+      </div>
+
+      <form id="login-form" class="space-y-5" onsubmit="handleLogin(event)">
+        <div id="login-error" class="hidden p-3 text-sm text-red-700 bg-red-50 rounded-lg border border-red-200"></div>
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1.5">Username / Admin ID</label>
+          <div class="relative">
+            <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
+              <i data-lucide="user" class="w-5 h-5"></i>
+            </span>
+            <input type="text" id="login-username" value="admin" required
+              class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition"
+              placeholder="Enter username">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1.5">Password</label>
+          <div class="relative">
+            <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
+              <i data-lucide="lock" class="w-5 h-5"></i>
+            </span>
+            <input type="password" id="login-password" value="admin@098" required
+              class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition"
+              placeholder="Enter password">
+          </div>
+        </div>
+
+        <button type="submit" id="login-btn"
+          class="w-full py-3 bg-[#0f172a] hover:bg-slate-800 text-white rounded-xl font-medium text-sm transition duration-150 flex items-center justify-center gap-2 shadow-sm">
+          <span>Sign In</span>
+          <i data-lucide="arrow-right" class="w-4 h-4"></i>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MAIN APP SHELL ==================== -->
+  <div id="main-app" class="flex-1 flex flex-col">
+
+    <!-- MAIN CONTAINER -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+      <!-- ==================== VIEW 1: CUSTOMERS LIST / DASHBOARD (EXACT SCREENSHOT LAYOUT) ==================== -->
+      <section id="view-customers" class="space-y-6">
+        <!-- Top Action Bar matching Screenshot exactly -->
+        <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div class="flex items-center gap-3">
+            <div class="text-blue-600">
+              <i data-lucide="users" class="w-8 h-8"></i>
+            </div>
+            <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Customer Schemes</h1>
+          </div>
+
+          <div class="flex items-center gap-3 w-full sm:w-auto justify-end flex-wrap">
+            <button onclick="handleLogout()"
+              class="inline-flex items-center gap-2 px-3.5 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 shadow-sm transition">
+              <i data-lucide="log-out" class="w-4 h-4 text-slate-500"></i>
+              <span>Logout</span>
+            </button>
+
+            <button onclick="openDailyTransactions()"
+              class="inline-flex items-center gap-2 px-3.5 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 shadow-sm transition">
+              <i data-lucide="calendar" class="w-4 h-4 text-slate-500"></i>
+              <span>Daily Transactions</span>
+            </button>
+
+            <button onclick="openAddCustomerView()"
+              class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-[#0f172a] hover:bg-slate-800 rounded-lg shadow-sm transition">
+              <i data-lucide="user-plus" class="w-4 h-4"></i>
+              <span>Add New Customer</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Search Bar matching Screenshot exactly -->
+        <div class="relative">
+          <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400 pointer-events-none">
+            <i data-lucide="search" class="w-5 h-5"></i>
+          </span>
+          <input type="text" id="search-input" oninput="handleSearch(this.value)"
+            class="w-full pl-11 pr-4 py-3 bg-white border border-slate-200 rounded-xl text-slate-800 text-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent shadow-sm transition"
+            placeholder="Search by name, phone, card number, or S.NO...">
+          <button id="search-clear-btn" onclick="clearSearch()" class="hidden absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <!-- Pagination / Summary Header matching Screenshot exactly -->
+        <div class="flex items-center justify-between text-xs sm:text-sm text-slate-500 font-medium px-1">
+          <span id="cust-count-label">Showing 1-20 of 194 customers</span>
+          <span id="cust-page-label">Page 1 of 10</span>
+        </div>
+
+        <!-- Customers Grid matching Screenshot -->
+        <div id="customers-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+          <!-- Dynamically populated customer cards -->
+        </div>
+
+        <!-- Empty / Loading States -->
+        <div id="customers-loading" class="hidden py-16 text-center text-slate-400">
+          <div class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mb-3"></div>
+          <p class="text-sm">Loading customers...</p>
+        </div>
+        <div id="customers-empty" class="hidden py-16 text-center text-slate-400 bg-white rounded-2xl border border-slate-200">
+          <i data-lucide="search-x" class="w-12 h-12 mx-auto text-slate-300 mb-3"></i>
+          <p class="text-base font-semibold text-slate-700">No customers found</p>
+          <p class="text-xs text-slate-400 mt-1">Try adjusting your search query or add a new customer</p>
+        </div>
+
+        <!-- Pagination Controls -->
+        <div id="pagination-controls" class="flex items-center justify-center gap-2 pt-4 pb-8">
+          <!-- Page buttons generated via JS -->
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 2: CUSTOMER DETAILS & TRANSACTIONS ==================== -->
+      <section id="view-customer-details" class="space-y-6 hidden">
+        <!-- Top nav bar matching Screenshot -->
+        <div class="flex items-center justify-between">
+          <button onclick="handleLogout()"
+            class="inline-flex items-center gap-2 px-3.5 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 shadow-sm transition">
+            <i data-lucide="log-out" class="w-4 h-4 text-slate-500"></i>
+            <span>Logout</span>
+          </button>
+
+          <button onclick="navigateBackToCustomers()"
+            class="inline-flex items-center gap-2 px-3.5 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 shadow-sm transition">
+            <span>Back to Customers</span>
+            <i data-lucide="arrow-right" class="w-4 h-4 text-slate-500"></i>
+          </button>
+        </div>
+
+        <!-- Customer Details Box matching Screenshot -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8">
+          <h2 class="text-xl font-bold text-slate-900 mb-6">Customer Details</h2>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8">
+            <!-- S.NO -->
+            <div>
+              <div class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">S.NO</div>
+              <div id="cd-sno" class="text-2xl font-bold text-slate-900">2</div>
+            </div>
+
+            <!-- Card Number -->
+            <div>
+              <div class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Card Number</div>
+              <div class="flex items-center gap-2">
+                <i data-lucide="credit-card" class="w-5 h-5 text-blue-600"></i>
+                <span id="cd-card" class="text-xl font-bold text-blue-600">So 2</span>
+              </div>
+            </div>
+
+            <!-- Name -->
+            <div>
+              <div class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Name</div>
+              <div id="cd-name" class="text-xl font-bold text-slate-900">I.n. Sailaja garu</div>
+            </div>
+
+            <!-- Phone Number -->
+            <div>
+              <div class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Phone Number</div>
+              <div class="flex items-center gap-2">
+                <i data-lucide="phone" class="w-4 h-4 text-slate-500"></i>
+                <a id="cd-phone-link" href="#" class="text-base font-semibold text-slate-800 hover:text-blue-600">
+                  <span id="cd-phone">9666757211</span>
+                </a>
+                <a id="cd-whatsapp-link" href="#" target="_blank" class="p-1 text-emerald-600 hover:bg-emerald-50 rounded-md" title="Message on WhatsApp">
+                  <i data-lucide="message-circle" class="w-4 h-4"></i>
+                </a>
+              </div>
+            </div>
+
+            <!-- Amount -->
+            <div>
+              <div class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Amount</div>
+              <div id="cd-amount" class="text-2xl font-extrabold text-emerald-600">₹2,000</div>
+            </div>
+
+            <!-- Account Status -->
+            <div>
+              <div class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Account Status</div>
+              <div>
+                <span id="cd-status-badge" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700">
+                  Active
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Transactions Card matching Screenshot -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="p-6 sm:p-8 flex items-center justify-between border-b border-slate-100">
+            <h2 class="text-xl font-bold text-slate-900">Transactions</h2>
+            <button onclick="openAddTransactionView()"
+              class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-[#0f172a] hover:bg-slate-800 rounded-lg shadow-sm transition">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>Add Transaction</span>
+            </button>
+          </div>
+
+          <!-- Transactions Table matching Screenshot -->
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm border-collapse">
+              <thead>
+                <tr class="text-xs font-semibold text-slate-400 border-b border-slate-100 bg-slate-50/50">
+                  <th class="py-3.5 px-6">Date</th>
+                  <th class="py-3.5 px-6">Receipt Number</th>
+                  <th class="py-3.5 px-6">#</th>
+                  <th class="py-3.5 px-6">Payment Method</th>
+                  <th class="py-3.5 px-6">Staff Name</th>
+                  <th class="py-3.5 px-6">Description</th>
+                  <th class="py-3.5 px-6 text-center">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="txns-table-body" class="divide-y divide-slate-100 text-slate-700 font-medium">
+                <!-- Transactions rows generated via JS -->
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Empty transactions state -->
+          <div id="txns-empty" class="hidden py-12 text-center text-slate-400">
+            <i data-lucide="receipt" class="w-10 h-10 mx-auto text-slate-300 mb-2"></i>
+            <p class="text-sm font-medium text-slate-600">No transactions recorded yet</p>
+            <p class="text-xs text-slate-400 mt-0.5">Click "+ Add Transaction" to record an installment</p>
+          </div>
+
+          <!-- Footer Count matching Screenshot -->
+          <div class="py-4 px-6 text-center text-xs sm:text-sm text-slate-500 font-medium border-t border-slate-100">
+            <span id="txns-count-label">Showing 1-14 of 14 transactions</span>
+          </div>
+        </div>
+
+        <!-- Bottom Action Buttons matching Screenshot -->
+        <div class="flex items-center gap-3 pt-2">
+          <button onclick="openEditCustomerView()"
+            class="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-white bg-[#0f172a] hover:bg-slate-800 rounded-lg shadow-sm transition">
+            <i data-lucide="edit-3" class="w-4 h-4"></i>
+            <span>Edit Customer</span>
+          </button>
+
+          <button onclick="handleCloseAccount()"
+            class="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-white bg-[#ef4444] hover:bg-red-600 rounded-lg shadow-sm transition">
+            <i data-lucide="trash-2" class="w-4 h-4"></i>
+            <span>Close Account</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 3: ADD / EDIT CUSTOMER ==================== -->
+      <section id="view-add-customer" class="space-y-6 hidden">
+        <!-- Top nav bar matching Screenshot -->
+        <div class="flex items-center justify-between">
+          <button onclick="handleLogout()"
+            class="inline-flex items-center gap-2 px-3.5 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 shadow-sm transition">
+            <i data-lucide="log-out" class="w-4 h-4 text-slate-500"></i>
+            <span>Logout</span>
+          </button>
+
+          <button onclick="navigateBackToPrevious()"
+            class="inline-flex items-center gap-2 px-3.5 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 shadow-sm transition">
+            <i data-lucide="arrow-left" class="w-4 h-4 text-slate-500"></i>
+            <span>Back</span>
+          </button>
+        </div>
+
+        <!-- Form Title matching Screenshot -->
+        <div class="flex items-center gap-2 text-blue-600">
+          <i data-lucide="user-plus" class="w-6 h-6"></i>
+          <h1 id="customer-form-title" class="text-2xl font-bold text-slate-900 tracking-tight">Add New Customer</h1>
+        </div>
+
+        <!-- Form Box matching Screenshot -->
+        <div class="max-w-3xl bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8">
+          <h2 class="text-lg font-bold text-slate-900 mb-6">Customer Information</h2>
+
+          <form id="customer-form" class="space-y-5" onsubmit="handleSaveCustomer(event)">
+            <input type="hidden" id="cust-form-id" value="">
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+              <div>
+                <label class="block text-sm font-medium text-slate-700 mb-1.5">Serial Number</label>
+                <input type="number" id="cust-form-serial" required
+                  class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition"
+                  placeholder="80">
+              </div>
+
+              <div>
+                <label class="block text-sm font-medium text-slate-700 mb-1.5">Customer ID</label>
+                <input type="text" id="cust-form-cid"
+                  class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition"
+                  placeholder="80">
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium text-slate-700 mb-1.5">Customer Name</label>
+              <input type="text" id="cust-form-name" required
+                class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition"
+                placeholder="Enter customer name">
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium text-slate-700 mb-1.5">Phone Number</label>
+              <input type="tel" id="cust-form-phone"
+                class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition"
+                placeholder="Enter phone number">
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium text-slate-700 mb-1.5">Card Number</label>
+              <input type="text" id="cust-form-card"
+                class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition"
+                placeholder="Leave empty or enter card number">
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium text-slate-700 mb-1.5">Amount</label>
+              <input type="number" step="any" id="cust-form-amount"
+                class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition"
+                placeholder="Leave empty or enter amount">
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium text-slate-700 mb-1.5">Account Status</label>
+              <select id="cust-form-status"
+                class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition">
+                <option value="Active">Active</option>
+                <option value="Completed">Completed</option>
+                <option value="Closed">Closed</option>
+              </select>
+            </div>
+
+            <!-- Form Action Buttons matching Screenshot -->
+            <div class="flex items-center gap-3 pt-4">
+              <button type="submit" id="cust-form-submit-btn"
+                class="flex-1 sm:flex-none px-6 py-2.5 text-sm font-medium text-white bg-[#0f172a] hover:bg-slate-800 rounded-xl shadow-sm transition">
+                Add Customer
+              </button>
+              <button type="button" onclick="navigateBackToPrevious()"
+                class="flex-1 sm:flex-none px-6 py-2.5 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 shadow-sm transition">
+                Cancel
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 4: ADD / EDIT TRANSACTION ==================== -->
+      <section id="view-add-transaction" class="space-y-6 hidden">
+        <!-- Top nav bar matching Screenshot -->
+        <div class="flex items-center justify-between">
+          <button onclick="handleLogout()"
+            class="inline-flex items-center gap-2 px-3.5 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 shadow-sm transition">
+            <i data-lucide="log-out" class="w-4 h-4 text-slate-500"></i>
+            <span>Logout</span>
+          </button>
+
+          <button onclick="navigateBackToCustomerDetails()"
+            class="inline-flex items-center gap-2 px-3.5 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 shadow-sm transition">
+            <i data-lucide="arrow-left" class="w-4 h-4 text-slate-500"></i>
+            <span>Back</span>
+          </button>
+        </div>
+
+        <!-- Form Title matching Screenshot -->
+        <div class="flex items-center gap-2 text-blue-600">
+          <i data-lucide="plus-circle" class="w-6 h-6"></i>
+          <h1 id="txn-form-title" class="text-2xl font-bold text-slate-900 tracking-tight">Add New Transaction</h1>
+        </div>
+
+        <!-- Form Box matching Screenshot -->
+        <div class="max-w-3xl bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8">
+          <h2 class="text-lg font-bold text-slate-900 mb-6">Transaction Details</h2>
+
+          <form id="txn-form" class="space-y-5" onsubmit="handleSaveTransaction(event)">
+            <input type="hidden" id="txn-form-id" value="">
+            <input type="hidden" id="txn-form-cust-id" value="">
+
+            <div>
+              <label class="block text-sm font-medium text-slate-700 mb-1.5">Receipt Number <span class="text-red-500">*</span></label>
+              <input type="text" id="txn-form-receipt" required
+                class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition"
+                placeholder="Enter receipt number">
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium text-slate-700 mb-1.5">Staff Name <span class="text-red-500">*</span></label>
+              <input type="text" id="txn-form-staff" required
+                class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition"
+                placeholder="Enter staff name">
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium text-slate-700 mb-1.5">Installment Number <span class="text-red-500">*</span></label>
+              <input type="number" id="txn-form-installment" required
+                class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition"
+                placeholder="0">
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+              <div>
+                <label class="block text-sm font-medium text-slate-700 mb-1.5">Transaction Date <span class="text-red-500">*</span></label>
+                <input type="date" id="txn-form-date" required
+                  class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition">
+              </div>
+
+              <div>
+                <label class="block text-sm font-medium text-slate-700 mb-1.5">Amount (₹)</label>
+                <input type="number" step="any" id="txn-form-amount"
+                  class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition"
+                  placeholder="Defaults to scheme amount">
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium text-slate-700 mb-1.5">Payment Method</label>
+              <select id="txn-form-payment"
+                class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition">
+                <option value="Cash">Cash</option>
+                <option value="Transfer">Transfer</option>
+                <option value="UPI">UPI / GPay / PhonePe</option>
+                <option value="Card">Card</option>
+                <option value="Cheque">Cheque</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium text-slate-700 mb-1.5">Description</label>
+              <textarea id="txn-form-desc" rows="3"
+                class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition"
+                placeholder="Optional description"></textarea>
+            </div>
+
+            <!-- Form Action Buttons matching Screenshot -->
+            <div class="flex items-center gap-3 pt-4">
+              <button type="submit" id="txn-form-submit-btn"
+                class="flex-1 sm:flex-none px-6 py-2.5 text-sm font-medium text-white bg-[#0f172a] hover:bg-slate-800 rounded-xl shadow-sm transition">
+                Add Transaction
+              </button>
+              <button type="button" onclick="navigateBackToCustomerDetails()"
+                class="flex-1 sm:flex-none px-6 py-2.5 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 shadow-sm transition">
+                Cancel
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 5: DAILY TRANSACTIONS VIEW (EXACT SCREENSHOT LAYOUT) ==================== -->
+      <section id="view-daily-transactions" class="space-y-5 hidden">
+        <!-- Top Logout Button -->
+        <div>
+          <button onclick="handleLogout()"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 shadow-sm transition">
+            <i data-lucide="log-out" class="w-3.5 h-3.5 text-slate-500"></i>
+            <span>Logout</span>
+          </button>
+        </div>
+
+        <!-- Back Button + Page Title -->
+        <div class="flex items-center gap-3">
+          <button onclick="navigateBackToCustomers()"
+            class="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 shadow-sm transition">
+            <i data-lucide="arrow-left" class="w-3.5 h-3.5 text-slate-500"></i>
+            <span>Back</span>
+          </button>
+          <div class="flex items-center gap-2.5">
+            <i data-lucide="calendar" class="w-6 h-6 text-slate-800"></i>
+            <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Daily Transactions</h1>
+          </div>
+        </div>
+
+        <!-- Card 1: Select Date matching Screenshot -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8">
+          <h2 class="text-xl font-bold text-slate-900 mb-4">Select Date</h2>
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1.5">Date</label>
+            <div class="relative max-w-xs">
+              <input type="date" id="daily-date-picker" onchange="renderDailyTransactions(this.value)"
+                class="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-lg text-slate-800 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm transition">
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 2: Transactions for Date matching Screenshot -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8">
+          <div class="flex items-center justify-between mb-6 pb-2">
+            <h2 id="daily-heading-date" class="text-xl font-bold text-slate-900">Transactions for 9/1/2026</h2>
+            <span id="daily-count-badge" class="px-3 py-1 rounded-full text-xs font-semibold bg-white border border-slate-200 text-slate-700 shadow-sm">
+              1 Transaction
+            </span>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm border-collapse">
+              <thead>
+                <tr class="text-xs font-semibold text-slate-400 border-b border-slate-100">
+                  <th class="py-3 px-4 font-semibold text-slate-400">Customer</th>
+                  <th class="py-3 px-4 font-semibold text-slate-400">Receipt No.</th>
+                  <th class="py-3 px-4 font-semibold text-slate-400">Staff</th>
+                  <th class="py-3 px-4 font-semibold text-slate-400">Installment</th>
+                  <th class="py-3 px-4 font-semibold text-slate-400">Payment</th>
+                  <th class="py-3 px-4 font-semibold text-slate-400">Description</th>
+                </tr>
+              </thead>
+              <tbody id="daily-table-body" class="divide-y divide-slate-100 text-slate-700">
+                <!-- Dynamic rows -->
+              </tbody>
+            </table>
+          </div>
+
+          <div id="daily-empty" class="hidden py-12 text-center text-slate-400">
+            <p class="text-sm font-medium text-slate-500">No transactions recorded for this date</p>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+  </div>
+
+  <!-- ==================== RECEIPT PRINT MODAL ==================== -->
+  <div id="receipt-modal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden border border-slate-200 flex flex-col">
+      <!-- Receipt Top Action -->
+      <div class="p-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+        <span class="text-xs font-bold text-slate-500 tracking-wider uppercase">Official Payment Receipt</span>
+        <button onclick="closeReceiptModal()" class="text-slate-400 hover:text-slate-600">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Printable Area -->
+      <div id="printable-receipt" class="p-6 sm:p-8 space-y-6 text-slate-800">
+        <!-- Shop Header -->
+        <div class="text-center border-b border-dashed border-slate-300 pb-4">
+          <h2 class="text-2xl font-black text-slate-900 tracking-tight">AMRUTHA JEWELLERS</h2>
+          <p class="text-xs font-medium text-slate-500 mt-0.5">AJ Customer Schemes Portal</p>
+          <div class="inline-block mt-2 px-3 py-0.5 bg-blue-50 text-blue-700 text-xs font-semibold rounded-full">
+            Scheme Installment Receipt
+          </div>
+        </div>
+
+        <!-- Receipt Details Grid -->
+        <div class="grid grid-cols-2 gap-4 text-sm">
+          <div>
+            <div class="text-xs text-slate-400">Receipt No:</div>
+            <div id="rec-number" class="font-bold text-slate-900">5505</div>
+          </div>
+          <div class="text-right">
+            <div class="text-xs text-slate-400">Date:</div>
+            <div id="rec-date" class="font-bold text-slate-900">2026-08-11</div>
+          </div>
+          <div>
+            <div class="text-xs text-slate-400">Customer Name:</div>
+            <div id="rec-name" class="font-bold text-slate-900">I.n. Sailaja garu</div>
+          </div>
+          <div class="text-right">
+            <div class="text-xs text-slate-400">Card / S.NO:</div>
+            <div id="rec-card" class="font-bold text-blue-600">So 2 (S.NO: 2)</div>
+          </div>
+          <div>
+            <div class="text-xs text-slate-400">Installment #:</div>
+            <div id="rec-inst" class="font-bold text-slate-900">#14</div>
+          </div>
+          <div class="text-right">
+            <div class="text-xs text-slate-400">Payment Mode:</div>
+            <div id="rec-mode" class="font-bold text-emerald-600">Cash</div>
+          </div>
+        </div>
+
+        <!-- Amount Box -->
+        <div class="p-4 bg-emerald-50 rounded-xl border border-emerald-100 flex items-center justify-between">
+          <span class="text-sm font-semibold text-emerald-800">Amount Received</span>
+          <span id="rec-amount" class="text-2xl font-black text-emerald-700">₹2,000</span>
+        </div>
+
+        <!-- Staff and Note -->
+        <div class="flex items-center justify-between text-xs text-slate-500 pt-2 border-t border-slate-100">
+          <div>Received By: <span id="rec-staff" class="font-semibold text-slate-800">Aashu</span></div>
+          <div class="text-right italic">Amrutha Jewellers</div>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="p-4 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-3">
+        <button onclick="shareWhatsAppReceipt()" class="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg shadow-sm transition">
+          <i data-lucide="message-circle" class="w-4 h-4"></i>
+          <span>Share WhatsApp</span>
+        </button>
+        <button onclick="printReceipt()" class="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-[#0f172a] hover:bg-slate-800 rounded-lg shadow-sm transition">
+          <i data-lucide="printer" class="w-4 h-4"></i>
+          <span>Print Receipt</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-6 right-6 z-50 space-y-2 pointer-events-none"></div>
+
+  <!-- Scripts -->
+  <script src="app.js"></script>
+</body>
+</html>

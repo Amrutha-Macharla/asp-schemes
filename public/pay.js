@@ -348,7 +348,7 @@ function initiateRazorpayPayment() {
     key: RAZORPAY_KEY_ID,
     amount: amountInPaise,
     currency: "INR",
-    name: "AMRUTHA JEWELLERS",
+    name: "AASRITHA SILVER PALACE",
     description: `Scheme Installment #${nextInst} - Card ${c.cardFormatted}`,
     image: "favicon.svg",
     prefill: {
@@ -388,7 +388,7 @@ function initiateRazorpayPayment() {
 function triggerSimulatedRazorpayModal(customer, nextInst) {
   const confirmed = confirm(
     `[RAZORPAY PAYMENT GATEWAY]\n\n` +
-    `Merchant: AMRUTHA JEWELLERS\n` +
+    `Merchant: AASRITHA SILVER PALACE\n` +
     `Customer: ${customer.name} (${customer.cardFormatted})\n` +
     `Installment: #${nextInst}\n` +
     `Fixed Amount: ₹${customer.amount.toLocaleString('en-IN')}\n\n` +
@@ -475,7 +475,7 @@ async function recordSuccessfulPayment(paymentId) {
 
   } catch (err) {
     console.error('Error recording payment in Firebase:', err);
-    alert('Payment was successful, but there was an error updating Firebase. Please contact Amrutha Jewellers with Payment ID: ' + paymentId);
+    alert('Payment was successful, but there was an error updating Firebase. Please contact Aasritha Silver Palace with Payment ID: ' + paymentId);
   } finally {
     if (payBtn) {
       payBtn.disabled = false;
@@ -500,7 +500,7 @@ function shareCustomerWhatsAppReceipt() {
   if (!state.completedPayment) return;
   const { receiptNumber, date, customer, installmentNumber, amount, paymentId } = state.completedPayment;
 
-  const text = `*AMRUTHA JEWELLERS - ONLINE SCHEME RECEIPT* 🧾\n\n` +
+  const text = `*AASRITHA SILVER PALACE - ONLINE SCHEME RECEIPT* 🧾\n\n` +
     `*Customer:* ${customer.name}\n` +
     `*Card / S.NO:* ${customer.cardFormatted} (S.NO: ${customer.sno})\n` +
     `*Receipt No:* ${receiptNumber}\n` +
@@ -509,7 +509,7 @@ function shareCustomerWhatsAppReceipt() {
     `*Amount Paid:* ${formatCurrency(amount)}\n` +
     `*Payment Mode:* Razorpay Online (${paymentId})\n` +
     `*Staff:* self\n\n` +
-    `Thank you for paying your scheme installment online with Amrutha Jewellers! ✨`;
+    `Thank you for paying your scheme installment online with Aasritha Silver Palace! ✨`;
 
   const cleanPhone = String(customer.phone || '').replace(/[^0-9]/g, '');
   const waPhone = cleanPhone.length === 10 ? `91${cleanPhone}` : cleanPhone;

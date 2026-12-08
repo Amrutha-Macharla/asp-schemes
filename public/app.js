@@ -392,7 +392,7 @@ function renderCustomerDetails(c) {
     phoneLink.href = `tel:${c.phone}`;
     const cleanPhone = String(c.phone).replace(/[^0-9]/g, '');
     const waPhone = cleanPhone.length === 10 ? `91${cleanPhone}` : cleanPhone;
-    whatsappLink.href = `https://wa.me/${waPhone}?text=Hello%20${encodeURIComponent(c.name)}%2C%20greetings%20from%20Amrutha%20Jewellers%21`;
+    whatsappLink.href = `https://wa.me/${waPhone}?text=Hello%20${encodeURIComponent(c.name)}%2C%20greetings%20from%20Aasritha%20Silver%20Palace%21`;
     whatsappLink.classList.remove('hidden');
   } else {
     phoneLink.href = '#';
@@ -872,7 +872,7 @@ function shareWhatsAppReceipt() {
   if (!state.activeReceipt) return;
   const { txn, customer } = state.activeReceipt;
   
-  const text = `*AMRUTHA JEWELLERS - SCHEME RECEIPT* 🧾\n\n` +
+  const text = `*AASRITHA SILVER PALACE - SCHEME RECEIPT* 🧾\n\n` +
     `*Customer:* ${customer.name}\n` +
     `*Card / S.NO:* ${customer.cardFormatted} (S.NO: ${customer.sno})\n` +
     `*Receipt No:* ${txn.receiptNumber}\n` +
@@ -881,7 +881,7 @@ function shareWhatsAppReceipt() {
     `*Amount Paid:* ${formatCurrency(txn.amount)}\n` +
     `*Payment Mode:* ${txn.paymentMethod}\n` +
     `*Received by:* ${txn.staffName}\n\n` +
-    `Thank you for being part of Amrutha Jewellers Schemes! ✨`;
+    `Thank you for being part of Aasritha Silver Palace Schemes! ✨`;
 
   const cleanPhone = String(customer.phone || '').replace(/[^0-9]/g, '');
   const waPhone = cleanPhone.length === 10 ? `91${cleanPhone}` : cleanPhone;
@@ -1069,7 +1069,7 @@ function sendCustomerPayWhatsApp() {
   const c = state.currentCustomer;
   if (!c) return;
   const payUrl = `${window.location.origin}/pay?card=${encodeURIComponent(c.cardNo || c.sno)}`;
-  const text = `*AMRUTHA JEWELLERS - SCHEME INSTALLMENT PAYMENT* 💎\n\n` +
+  const text = `*AASRITHA SILVER PALACE - SCHEME INSTALLMENT PAYMENT* 💎\n\n` +
     `Hello *${c.name}* garu,\n` +
     `You can now pay your monthly scheme installment directly online via Razorpay (UPI / Google Pay / PhonePe / Cards).\n\n` +
     `💳 *Card Number:* ${c.cardFormatted}\n` +

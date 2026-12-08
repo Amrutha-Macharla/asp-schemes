@@ -26,16 +26,12 @@ os.makedirs(PUBLIC_DIR, exist_ok=True)
 
 # Firebase Realtime Database Configuration
 FIREBASE_CONFIG = {
-    "apiKey": "AIzaSyDeJqJkf2b50EuTi962yoIzRp3rRbkvYJo",
-    "authDomain": "schemes-25766.firebaseapp.com",
-    "databaseURL": "https://schemes-25766-default-rtdb.asia-southeast1.firebasedatabase.app",
-    "projectId": "schemes-25766",
-    "storageBucket": "schemes-25766.firebasestorage.app",
-    "messagingSenderId": "793600941863",
-    "appId": "1:793600941863:web:37bf4918f0cad30de2d302",
-    "measurementId": "G-673ZLBR7MG"
+    "authDomain": "asp-schemes.firebaseapp.com",
+    "databaseURL": "https://asp-schemes-default-rtdb.asia-southeast1.firebasedatabase.app",
+    "projectId": "asp-schemes",
+    "storageBucket": "asp-schemes.firebasestorage.app"
 }
-FIREBASE_DB_URL = "https://schemes-25766-default-rtdb.asia-southeast1.firebasedatabase.app"
+FIREBASE_DB_URL = "https://asp-schemes-default-rtdb.asia-southeast1.firebasedatabase.app"
 
 # In-memory session store: session_token -> user_dict
 SESSIONS = {}
@@ -255,7 +251,7 @@ def run_server(port=8085):
     print(f"  AJ Schemes Portal (Admin & Customer Pay)")
     print(f"  Admin Portal:        http://127.0.0.1:{port}")
     print(f"  Customer Pay Portal: http://127.0.0.1:{port}/pay")
-    print(f"  Firebase Realtime:   https://schemes-25766-default-rtdb.asia-southeast1.firebasedatabase.app")
+    print(f"  Firebase Realtime:   {FIREBASE_DB_URL}")
     print(f"============================================================")
     try:
         httpd.serve_forever()

@@ -3,16 +3,12 @@ if (window.location.pathname.toLowerCase().includes('/pay') || window.location.p
   window.location.replace('/pay.html' + window.location.search);
 }
 
-// Firebase Configuration from user
+// Firebase Configuration
 const firebaseConfig = {
-  apiKey: "AIzaSyDeJqJkf2b50EuTi962yoIzRp3rRbkvYJo",
-  authDomain: "schemes-25766.firebaseapp.com",
-  databaseURL: "https://schemes-25766-default-rtdb.asia-southeast1.firebasedatabase.app",
-  projectId: "schemes-25766",
-  storageBucket: "schemes-25766.firebasestorage.app",
-  messagingSenderId: "793600941863",
-  appId: "1:793600941863:web:37bf4918f0cad30de2d302",
-  measurementId: "G-673ZLBR7MG"
+  authDomain: "asp-schemes.firebaseapp.com",
+  databaseURL: "https://asp-schemes-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "asp-schemes",
+  storageBucket: "asp-schemes.firebasestorage.app"
 };
 
 // Global State

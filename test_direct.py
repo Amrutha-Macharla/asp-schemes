@@ -27,8 +27,8 @@ def test_database_and_logic():
     print("✓ Admin credentials verified ('admin' / 'ajschemes@098')")
 
     # 2. Check Firebase configuration
-    assert FIREBASE_CONFIG['projectId'] == 'schemes-25766'
-    assert 'schemes-25766-default-rtdb.asia-southeast1.firebasedatabase.app' in FIREBASE_CONFIG['databaseURL']
+    assert FIREBASE_CONFIG['projectId'] == 'asp-schemes'
+    assert 'asp-schemes-default-rtdb.asia-southeast1.firebasedatabase.app' in FIREBASE_CONFIG['databaseURL']
     print(f"✓ Firebase Realtime Database configured to: {FIREBASE_CONFIG['databaseURL']}")
 
     conn.close()

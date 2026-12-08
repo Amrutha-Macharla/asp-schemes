@@ -604,24 +604,17 @@ function openAddTransactionView() {
   document.getElementById('txn-form-cust-id').value = c.key;
   document.getElementById('txn-form').reset();
 
-  // Find next installment number
-  const txns = c.transactions || [];
-  let maxInst = 0;
-  txns.forEach(t => {
-    if (t.installmentNumber > maxInst) maxInst = t.installmentNumber;
-  });
-  const nextInst = maxInst + 1;
-
-  // Format today's date (DD/MM/YYYY or YYYY-MM-DD)
-  const today = new Date().toISOString().split('T')[0];
+  // Format today's local date (YYYY-MM-DD)
+  const now = new Date();
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 
   document.getElementById('txn-form-receipt').value = '';
-  document.getElementById('txn-form-staff').value = 'Aashu';
-  document.getElementById('txn-form-installment').value = nextInst;
+  document.getElementById('txn-form-staff').value = '';
+  document.getElementById('txn-form-installment').value = '';
   document.getElementById('txn-form-date').value = today;
-  document.getElementById('txn-form-amount').value = c.amount || 1000;
-  document.getElementById('txn-form-payment').value = 'Cash';
-  document.getElementById('txn-form-desc').value = '-';
+  document.getElementById('txn-form-amount').value = '';
+  document.getElementById('txn-form-payment').value = '';
+  document.getElementById('txn-form-desc').value = '';
 
   navigateView('add-transaction');
 }

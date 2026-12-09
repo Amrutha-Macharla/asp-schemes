@@ -342,34 +342,49 @@ function openCustomerDetails(customerKey) {
   renderCustomerDetails(cust);
 }
 
+function getLocalTodayIso() {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+}
+
+function doesTransactionBelongToCustomer(t, customer) {
+  if (!t || !customer) return false;
+  const rawCid = t.customerId;
+  if (rawCid === undefined || rawCid === null) return false;
+  const tCid = String(rawCid).trim();
+  if (!tCid) return false;
+
+  if (customer.key && tCid === String(customer.key)) return true;
+  if (customer.id !== undefined && customer.id !== null && String(customer.id).trim() !== '') {
+    return tCid === String(customer.id).trim();
+  }
+  if (customer.sno !== undefined && customer.sno !== null && String(customer.sno).trim() !== '') {
+    return tCid === String(customer.sno).trim();
+  }
+  return false;
+}
+
 function getCustomerTransactions(customer) {
   const txns = [];
-  const cid = customer.id;
-  const csno = customer.sno;
-  const ckey = customer.key;
 
   for (const [key, t] of Object.entries(state.rawTransactions)) {
-    if (t && typeof t === 'object') {
-      const tCid = t.customerId;
-      // Match by customerId = id, or sno, or key
-      if (tCid == cid || tCid == csno || tCid == ckey || String(tCid) === String(cid) || String(tCid) === String(csno)) {
-        const instNum = parseInt(t.installmentNumber || t.installment_no || 0, 10);
-        const amt = parseFloat(t.amount !== undefined ? t.amount : customer.amount);
-        const dateStr = t.date || t.transaction_date || '-';
-        
-        txns.push({
-          key,
-          customerId: tCid,
-          receiptNumber: t.receiptNumber || t.receipt_number || '0',
-          installmentNumber: instNum,
-          date: dateStr,
-          paymentMethod: t.paymentMethod || t.payment_method || 'Cash',
-          staffName: t.staffName || t.staff_name || 'Staff',
-          description: t.description || '-',
-          amount: amt,
-          raw: t
-        });
-      }
+    if (t && typeof t === 'object' && doesTransactionBelongToCustomer(t, customer)) {
+      const instNum = parseInt(t.installmentNumber || t.installment_no || 0, 10);
+      const amt = parseFloat(t.amount !== undefined ? t.amount : customer.amount);
+      const dateStr = t.date || t.transaction_date || '-';
+      
+      txns.push({
+        key,
+        customerId: t.customerId,
+        receiptNumber: t.receiptNumber || t.receipt_number || '0',
+        installmentNumber: instNum,
+        date: dateStr,
+        paymentMethod: t.paymentMethod || t.payment_method || 'Cash',
+        staffName: t.staffName || t.staff_name || 'Staff',
+        description: t.description || '-',
+        amount: amt,
+        raw: t
+      });
     }
   }
 
@@ -527,11 +542,14 @@ async function handleSaveCustomer(e) {
 
   const key = document.getElementById('cust-form-id').value;
   const sno = parseInt(document.getElementById('cust-form-serial').value, 10);
-  const idVal = parseInt(document.getElementById('cust-form-cid').value, 10) || sno;
+  const rawCid = document.getElementById('cust-form-cid').value.trim();
+  const idVal = rawCid === '' ? sno : (/^\d+$/.test(rawCid) ? parseInt(rawCid, 10) : rawCid);
   const name = document.getElementById('cust-form-name').value.trim();
   const phone = document.getElementById('cust-form-phone').value.trim();
   const cardNo = document.getElementById('cust-form-card').value.trim() || `${sno}`;
-  const amount = parseFloat(document.getElementById('cust-form-amount').value || 1000);
+  const rawAmount = document.getElementById('cust-form-amount').value.trim();
+  const parsedAmount = rawAmount === '' ? 1000 : parseFloat(rawAmount);
+  const amount = Number.isNaN(parsedAmount) ? 1000 : parsedAmount;
   const status = document.getElementById('cust-form-status').value;
   const isClosed = status === 'Closed';
 
@@ -542,9 +560,11 @@ async function handleSaveCustomer(e) {
     phone: phone,
     cardNo: cardNo,
     amount: amount,
-    isClosed: isClosed,
-    installment: 0
+    isClosed: isClosed
   };
+  if (!key) {
+    customerData.installment = 0;
+  }
 
   const btn = document.getElementById('cust-form-submit-btn');
   btn.disabled = true;
@@ -605,8 +625,7 @@ function openAddTransactionView() {
   document.getElementById('txn-form').reset();
 
   // Format today's local date (YYYY-MM-DD)
-  const now = new Date();
-  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const today = getLocalTodayIso();
 
   document.getElementById('txn-form-receipt').value = '';
   document.getElementById('txn-form-staff').value = '';
@@ -646,8 +665,28 @@ function openEditTransactionView(txnKey) {
   }
   document.getElementById('txn-form-date').value = dVal;
   document.getElementById('txn-form-amount').value = txn.amount;
-  document.getElementById('txn-form-payment').value = txn.paymentMethod.toLowerCase() === 'transfer' ? 'Transfer' : 'Cash';
-  document.getElementById('txn-form-desc').value = txn.description || '-';
+
+  const paymentSelect = document.getElementById('txn-form-payment');
+  const rawPayment = String(txn.paymentMethod || '').trim();
+  const paymentMap = {
+    cash: 'Cash',
+    transfer: 'Transfer',
+    upi: 'UPI',
+    card: 'Card',
+    cheque: 'Cheque',
+    online: 'Online'
+  };
+  let mappedPayment = paymentMap[rawPayment.toLowerCase()] || rawPayment;
+  if (mappedPayment && !Array.from(paymentSelect.options).some(opt => opt.value === mappedPayment)) {
+    const customOpt = document.createElement('option');
+    customOpt.value = mappedPayment;
+    customOpt.textContent = mappedPayment;
+    paymentSelect.appendChild(customOpt);
+  }
+  paymentSelect.value = mappedPayment || '';
+
+  const rawDesc = txn.raw && txn.raw.description !== undefined ? txn.raw.description : (txn.description === '-' ? '' : txn.description);
+  document.getElementById('txn-form-desc').value = rawDesc || '';
 
   navigateView('add-transaction');
 }
@@ -678,15 +717,20 @@ async function handleSaveTransaction(e) {
     }
   }
 
+  const rawAmt = document.getElementById('txn-form-amount').value.trim();
+  const parsedAmt = rawAmt === '' ? (c.amount || 1000) : parseFloat(rawAmt);
+  const amount = Number.isNaN(parsedAmt) ? (c.amount || 1000) : parsedAmt;
+  const custIdentifier = (c.id !== undefined && c.id !== null && String(c.id).trim() !== '') ? c.id : c.sno;
+
   const txnData = {
-    customerId: c.id !== undefined ? c.id : c.sno,
+    customerId: custIdentifier,
     receiptNumber: document.getElementById('txn-form-receipt').value.trim(),
     staffName: document.getElementById('txn-form-staff').value.trim(),
     installmentNumber: parseInt(document.getElementById('txn-form-installment').value, 10),
     date: formattedDate,
     paymentMethod: document.getElementById('txn-form-payment').value.toLowerCase(),
-    amount: parseFloat(document.getElementById('txn-form-amount').value || c.amount || 1000),
-    description: document.getElementById('txn-form-desc').value.trim() || 'No'
+    amount: amount,
+    description: document.getElementById('txn-form-desc').value.trim()
   };
 
   const btn = document.getElementById('txn-form-submit-btn');
@@ -733,7 +777,7 @@ async function handleDeleteTransaction(txnKey) {
 
 // ----------------- DAILY TRANSACTIONS -----------------
 function openDailyTransactions() {
-  const today = new Date().toISOString().split('T')[0];
+  const today = getLocalTodayIso();
   document.getElementById('daily-date-picker').value = today;
   navigateView('daily-transactions');
   renderDailyTransactions(today);
@@ -782,8 +826,8 @@ function renderDailyTransactions(dateStr) {
       );
 
       if (isDateMatch) {
-        // Find customer
-        const cust = state.customersList.find(c => c.id == t.customerId || c.sno == t.customerId || c.key == t.customerId);
+        // Find customer using strict matching
+        const cust = state.customersList.find(c => doesTransactionBelongToCustomer(t, c));
         const custName = cust ? cust.name : (t.customerName || `Customer #${t.customerId}`);
         const cardNo = cust ? cust.cardFormatted : String(t.customerId || '');
         const amt = parseFloat(t.amount !== undefined ? t.amount : (cust ? cust.amount : 1000));

@@ -263,8 +263,16 @@ function refreshCustomerTransactions() {
 
   for (const [key, t] of Object.entries(state.rawTransactions)) {
     if (t && typeof t === 'object') {
-      const tCid = t.customerId;
-      if (tCid == c.id || tCid == c.sno || tCid == c.key || String(tCid) === String(c.id) || String(tCid) === String(c.sno)) {
+      const rawCid = t.customerId;
+      if (rawCid === undefined || rawCid === null) continue;
+      const tCid = String(rawCid).trim();
+      if (!tCid) continue;
+
+      const hasCustomerId = c.id !== undefined && c.id !== null && String(c.id).trim() !== '';
+      const isMatch = (c.key && tCid === String(c.key)) ||
+        (hasCustomerId ? tCid === String(c.id).trim() : (c.sno !== undefined && c.sno !== null && tCid === String(c.sno).trim()));
+
+      if (isMatch) {
         txns.push({
           key,
           installmentNumber: parseInt(t.installmentNumber || t.installment_no || 0, 10),

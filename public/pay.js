@@ -218,7 +218,7 @@ async function verifyCustomerCredentials(cardInput, phoneInput) {
 
       const sno = parseInt(matchedCustomer.sno || matchedCustomer.id || 0, 10);
       const cardNo = String(matchedCustomer.cardNo || matchedCustomer.card_number || sno).trim();
-      const cardFormatted = cardNo.startsWith('So ') || cardNo.startsWith('so ') ? cardNo : `So ${cardNo}`;
+      const cardFormatted = cardNo;
 
       state.verifiedCustomer = {
         key: matchedKey,

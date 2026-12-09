@@ -111,7 +111,7 @@ function processData() {
     if (val && typeof val === 'object') {
       const sno = parseInt(val.sno || val.id || 0, 10);
       const cardNo = String(val.cardNo || val.card_number || sno).trim();
-      const cardFormatted = cardNo.startsWith('So ') || cardNo.startsWith('so ') ? cardNo : `So ${cardNo}`;
+      const cardFormatted = cardNo;
       
       list.push({
         key,
@@ -785,7 +785,7 @@ function renderDailyTransactions(dateStr) {
         // Find customer
         const cust = state.customersList.find(c => c.id == t.customerId || c.sno == t.customerId || c.key == t.customerId);
         const custName = cust ? cust.name : (t.customerName || `Customer #${t.customerId}`);
-        const cardNo = cust ? cust.cardFormatted : `So ${t.customerId}`;
+        const cardNo = cust ? cust.cardFormatted : String(t.customerId || '');
         const amt = parseFloat(t.amount !== undefined ? t.amount : (cust ? cust.amount : 1000));
 
         matching.push({

@@ -263,14 +263,19 @@ function refreshCustomerTransactions() {
 
   for (const [key, t] of Object.entries(state.rawTransactions)) {
     if (t && typeof t === 'object') {
-      const rawCid = t.customerId;
-      if (rawCid === undefined || rawCid === null) continue;
-      const tCid = String(rawCid).trim();
-      if (!tCid) continue;
+      let isMatch = false;
+      if (t.customerKey !== undefined && t.customerKey !== null && String(t.customerKey).trim() !== '') {
+        isMatch = Boolean(c.key) && String(t.customerKey).trim() === String(c.key);
+      } else {
+        const rawCid = t.customerId;
+        if (rawCid === undefined || rawCid === null) continue;
+        const tCid = String(rawCid).trim();
+        if (!tCid) continue;
 
-      const hasCustomerId = c.id !== undefined && c.id !== null && String(c.id).trim() !== '';
-      const isMatch = (c.key && tCid === String(c.key)) ||
-        (hasCustomerId ? tCid === String(c.id).trim() : (c.sno !== undefined && c.sno !== null && tCid === String(c.sno).trim()));
+        const hasCustomerId = c.id !== undefined && c.id !== null && String(c.id).trim() !== '';
+        isMatch = (c.key && tCid === String(c.key)) ||
+          (hasCustomerId ? tCid === String(c.id).trim() : (c.sno !== undefined && c.sno !== null && tCid === String(c.sno).trim()));
+      }
 
       if (isMatch) {
         txns.push({
@@ -431,6 +436,7 @@ async function recordSuccessfulPayment(paymentId) {
 
   // Exact specification: staffName is marked as 'self'
   const txnPayload = {
+    customerKey: c.key,
     customerId: c.id !== undefined ? c.id : c.sno,
     receiptNumber: receiptNo,
     staffName: "self",   // Marked as 'self'

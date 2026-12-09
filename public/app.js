@@ -347,8 +347,30 @@ function getLocalTodayIso() {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 }
 
+function getEffectiveCustomerId(customer) {
+  if (!customer) return '';
+  if (customer.id !== undefined && customer.id !== null && String(customer.id).trim() !== '') {
+    return String(customer.id).trim();
+  }
+  if (customer.sno !== undefined && customer.sno !== null && String(customer.sno).trim() !== '') {
+    return String(customer.sno).trim();
+  }
+  return '';
+}
+
+function getCustomersSharingId(customer) {
+  const targetId = getEffectiveCustomerId(customer);
+  if (!targetId) return [];
+  return state.customersList.filter(other => other.key !== customer.key && getEffectiveCustomerId(other) === targetId);
+}
+
 function doesTransactionBelongToCustomer(t, customer) {
   if (!t || !customer) return false;
+  // Prefer unique Firebase customerKey when present so profiles never collide
+  if (t.customerKey !== undefined && t.customerKey !== null && String(t.customerKey).trim() !== '') {
+    return Boolean(customer.key) && String(t.customerKey).trim() === String(customer.key);
+  }
+
   const rawCid = t.customerId;
   if (rawCid === undefined || rawCid === null) return false;
   const tCid = String(rawCid).trim();
@@ -432,6 +454,20 @@ function renderCustomerDetails(c) {
     payUrlLabel.textContent = `${window.location.host}/pay?card=${c.cardNo || c.sno}`;
   }
 
+  // Warn if another profile shares the same Customer ID
+  const dupWarningEl = document.getElementById('cd-duplicate-id-warning');
+  const dupWarningTextEl = document.getElementById('cd-duplicate-id-warning-text');
+  if (dupWarningEl && dupWarningTextEl) {
+    const shared = getCustomersSharingId(c);
+    if (shared.length > 0) {
+      const names = shared.map(s => `${s.name} (Card: ${s.cardFormatted}, S.NO: ${s.sno})`).join(', ');
+      dupWarningTextEl.textContent = `Customer ID "${getEffectiveCustomerId(c)}" is also assigned to ${names}. Legacy transactions linked only by Customer ID will appear in both profiles until each customer is given a unique Customer ID via Edit.`;
+      dupWarningEl.classList.remove('hidden');
+    } else {
+      dupWarningEl.classList.add('hidden');
+    }
+  }
+
   // Fetch linked transactions from Firebase
   const txns = getCustomerTransactions(c);
   c.transactions = txns;
@@ -500,15 +536,19 @@ function openAddCustomerView() {
   document.getElementById('cust-form-id').value = '';
   document.getElementById('customer-form').reset();
 
-  // Find next S.NO
+  // Find next unique S.NO and Customer ID across existing customers
   let maxSno = 0;
+  let maxId = 0;
   state.customersList.forEach(c => {
     if (c.sno > maxSno) maxSno = c.sno;
+    const numId = parseInt(c.id, 10);
+    if (!Number.isNaN(numId) && numId > maxId) maxId = numId;
   });
   const nextSno = maxSno + 1;
+  const nextId = Math.max(nextSno, maxId + 1);
 
   document.getElementById('cust-form-serial').value = nextSno;
-  document.getElementById('cust-form-cid').value = nextSno;
+  document.getElementById('cust-form-cid').value = nextId;
   document.getElementById('cust-form-card').value = `${nextSno}`;
   document.getElementById('cust-form-amount').value = 1000;
 
@@ -552,6 +592,18 @@ async function handleSaveCustomer(e) {
   const amount = Number.isNaN(parsedAmount) ? 1000 : parsedAmount;
   const status = document.getElementById('cust-form-status').value;
   const isClosed = status === 'Closed';
+
+  // Prevent assigning a Customer ID already used by another profile
+  const existingCustomer = key ? state.customersList.find(c => c.key === key) : null;
+  const prevIdStr = existingCustomer ? getEffectiveCustomerId(existingCustomer) : '';
+  const newIdStr = String(idVal).trim();
+  if (!key || newIdStr !== prevIdStr) {
+    const conflict = state.customersList.find(c => c.key !== key && getEffectiveCustomerId(c) === newIdStr);
+    if (conflict) {
+      showToast(`Customer ID "${newIdStr}" is already used by ${conflict.name} (Card: ${conflict.cardFormatted}). Use a unique Customer ID.`, 'error');
+      return;
+    }
+  }
 
   const customerData = {
     sno: sno,
@@ -723,6 +775,7 @@ async function handleSaveTransaction(e) {
   const custIdentifier = (c.id !== undefined && c.id !== null && String(c.id).trim() !== '') ? c.id : c.sno;
 
   const txnData = {
+    customerKey: c.key,
     customerId: custIdentifier,
     receiptNumber: document.getElementById('txn-form-receipt').value.trim(),
     staffName: document.getElementById('txn-form-staff').value.trim(),
